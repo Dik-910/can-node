@@ -2,13 +2,13 @@
 """
 flash_interop.py —— 用第三方实现跑完整刷写，验证 0x34/0x36/0x37
 
-不是「自己发自己收」：udsoncan 按 ISO 14229 的规范发起刷写，
-它不理解我们的代码，只在协议层面说话。能跑通才算符合协议。
+udsoncan 按 ISO 14229 的规范发起刷写，不引用本项目代码。
+这一层验证的是协议符合性，而不是收发两侧的同源一致性。
 
 验三件事：
 
 1. **块大小协商正确**
-   我们先回 maxNumberOfBlockLength，udsoncan 据此切块。
+   服务端回 maxNumberOfBlockLength，udsoncan 据此切块。
    如果这个值算错了（比如漏掉 SID+BSC 两字节），每块都会超界，
    服务端必然报 0x71 —— 但更糟的情况是「看起来成功，实际最后一块
    少两个字节」，靠 CRC 才能发现。
@@ -123,7 +123,7 @@ def main():
         max_block = getattr(r.service_data, "max_length", 0) if r.positive else 0
         check(max_block > 2, "server reported a block length", f"{max_block} bytes")
 
-        # 块大小含 SID+BSC；udsoncan 不会替我们减，得自己算
+        # 块大小含 SID+BSC；udsoncan 不会替服务端减，得自己算
         chunk = max(1, max_block - 2)
         print(f"  block size: {max_block} total, {chunk} bytes of payload")
 

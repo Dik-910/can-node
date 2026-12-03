@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-用第三方实现验证我们的 ECU。
+用第三方实现验证 ECU。
 
-python-can + can-isotp + udsoncan 都是独立维护的开源库（udsoncan 743★），
-它们不理解我们的代码，只按 ISO 14229 / ISO 15765-2 的规范说话。
-能用它们跑通，才说明我们的实现符合协议，而不是「自己发的自己收」。
+python-can + can-isotp + udsoncan 都是独立维护的开源库，
+只按 ISO 14229 / ISO 15765-2 的规范交互，不引用本项目代码。
+这一层验证的是协议符合性，而不是收发两侧的同源一致性。
 
 运行前先启动 ECU：
     ./ecu-server --seconds 60 &
