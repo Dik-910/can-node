@@ -1,6 +1,9 @@
 CC      ?= gcc
-CFLAGS  += -std=c99 -Wall -Wextra \
-           -I. -Isrc/can -Isrc/net -Isrc/uds -Isrc/boot -Isrc/app \
+
+# CFLAGS 只放编译选项，头文件路径单独一个变量。
+# 命令行覆盖 CFLAGS（严格重编译、sanitizer 构建）时，include 不会跟着丢。
+CFLAGS  ?= -std=c99 -Wall -Wextra
+INC     := -I. -Isrc/can -Isrc/net -Isrc/uds -Isrc/boot -Isrc/app \
            -Isrc/nvm -Isrc/util -Itest
 
 GEN      := src/can/generated
@@ -15,7 +18,7 @@ TESTS    := test/can_matrix_test test/can_driver_test test/isotp_test \
             test/uds_dtc_test test/dtc_test test/boot_test test/node_health_test \
             test/nvm_store_test test/persist_test test/nvm_file_test
 
-.PHONY: all test dbc clean vcan flash-interop dtc-interop persist-interop
+.PHONY: all test dbc clean vcan flash-interop dtc-interop persist-interop sanitize
 
 all: test
 
@@ -28,46 +31,52 @@ test: $(TESTS)
 	@for t in $(TESTS); do echo "=== $$t ==="; ./$$t || exit 1; done
 
 test/can_matrix_test: test/can_matrix_test.c $(GEN)/can_matrix.c
-	$(CC) $(CFLAGS) $^ -o $@
+	$(CC) $(CFLAGS) $(INC) $^ -o $@
 
 test/can_driver_test: test/can_driver_test.c src/can/can_driver.c src/can/can_driver_stub.c
-	$(CC) $(CFLAGS) $^ -o $@
+	$(CC) $(CFLAGS) $(INC) $^ -o $@
 
 test/isotp_test: test/isotp_test.c src/net/isotp.c src/can/can_driver.c src/can/can_driver_stub.c
-	$(CC) $(CFLAGS) $^ -o $@
+	$(CC) $(CFLAGS) $(INC) $^ -o $@
 
 test/uds_test: test/uds_test.c src/uds/uds.c $(DTC) $(UTIL)
-	$(CC) $(CFLAGS) $^ -o $@
+	$(CC) $(CFLAGS) $(INC) $^ -o $@
 
 test/uds_transfer_test: test/uds_transfer_test.c src/uds/uds.c $(DTC) $(UTIL)
-	$(CC) $(CFLAGS) $^ -o $@
+	$(CC) $(CFLAGS) $(INC) $^ -o $@
 
 test/uds_routine_test: test/uds_routine_test.c src/uds/uds.c $(DTC) $(UTIL)
-	$(CC) $(CFLAGS) $^ -o $@
+	$(CC) $(CFLAGS) $(INC) $^ -o $@
 
 test/uds_dtc_test: test/uds_dtc_test.c src/uds/uds.c $(DTC) $(UTIL)
-	$(CC) $(CFLAGS) $^ -o $@
+	$(CC) $(CFLAGS) $(INC) $^ -o $@
 
 test/dtc_test: test/dtc_test.c $(DTC)
-	$(CC) $(CFLAGS) $^ -o $@
+	$(CC) $(CFLAGS) $(INC) $^ -o $@
 
 test/boot_test: test/boot_test.c src/boot/boot.c src/boot/boot_flash_ram.c $(UTIL)
-	$(CC) $(CFLAGS) $^ -o $@
+	$(CC) $(CFLAGS) $(INC) $^ -o $@
 
 test/node_health_test: test/node_health_test.c src/app/node_health.c
-	$(CC) $(CFLAGS) $^ -o $@
+	$(CC) $(CFLAGS) $(INC) $^ -o $@
 
 # 双页参数存储：连测试用的内存设备一起编
 test/nvm_store_test: test/nvm_store_test.c $(NVM) $(UTIL) test/mem_nvm.c
-	$(CC) $(CFLAGS) $^ -o $@
+	$(CC) $(CFLAGS) $(INC) $^ -o $@
 
 # 文件版参数区：ecu-server 实际使用的实现
 test/nvm_file_test: test/nvm_file_test.c src/nvm/nvm_file.c $(NVM) $(UTIL)
-	$(CC) $(CFLAGS) $^ -o $@
+	$(CC) $(CFLAGS) $(INC) $^ -o $@
 
 # 跨复位持久化：参数 + 故障存储一起
 test/persist_test: test/persist_test.c src/app/persist.c $(NVM) $(DTC) $(UTIL) test/mem_nvm.c
-	$(CC) $(CFLAGS) $^ -o $@
+	$(CC) $(CFLAGS) $(INC) $^ -o $@
+
+# AddressSanitizer + UBSan 构建并运行单测。
+# 只覆盖内存与未定义行为，不替代功能用例。
+sanitize:
+	$(MAKE) clean
+	$(MAKE) CFLAGS="-std=c99 -Wall -Wextra -fsanitize=address,undefined -fno-omit-frame-pointer -g" test
 
 clean:
 	$(RM) $(TESTS) node ecu-server vcan-demo bus-load
@@ -77,7 +86,7 @@ clean:
 # vcan 端到端演示：需要真实 CAN 接口（sudo ip link add dev vcan0 type vcan）
 vcan-demo: examples/vcan_demo.c src/can/can_driver.c src/can/can_driver_socketcan.c \
            src/net/isotp.c src/uds/uds.c $(DTC) $(UTIL)
-	$(CC) $(CFLAGS) $^ -o $@
+	$(CC) $(CFLAGS) $(INC) $^ -o $@
 
 .PHONY: vcan
 vcan: vcan-demo
@@ -87,13 +96,13 @@ vcan: vcan-demo
 ecu-server: examples/ecu_server.c src/can/can_driver.c src/can/can_driver_socketcan.c \
             src/net/isotp.c src/uds/uds.c $(DTC) $(NVM) src/nvm/nvm_file.c \
             src/app/persist.c $(UTIL)
-	$(CC) $(CFLAGS) $^ -o $@
+	$(CC) $(CFLAGS) $(INC) $^ -o $@
 
 # 完整节点：周期报文 + 诊断响应，用 DBC 生成的打包函数
 node: examples/node_main.c src/can/can_driver.c src/can/can_driver_socketcan.c \
       src/app/node_health.c $(GEN)/can_matrix.c src/net/isotp.c src/uds/uds.c \
       $(DTC) $(NVM) src/nvm/nvm_file.c src/app/persist.c $(UTIL)
-	$(CC) $(CFLAGS) $^ -o $@
+	$(CC) $(CFLAGS) $(INC) $^ -o $@
 
 # 固件传输互操作：用 udsoncan 走完整刷写流程
 # 前置：vcan0 已建（sudo ip link add dev vcan0 type vcan && ip link set up vcan0）
@@ -129,5 +138,5 @@ persist-interop: ecu-server
 
 # 总线时序分析（纯计算，不依赖 CAN 接口）
 bus-load: examples/bus_load_test.c
-	$(CC) $(CFLAGS) $^ -o $@
+	$(CC) $(CFLAGS) $(INC) $^ -o $@
 	./$@

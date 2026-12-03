@@ -377,7 +377,8 @@ static void test_transfer_sequence(void)
     uds_server_t srv;
     uds_config_t cfg;
     uint8_t resp[64];
-    uint8_t data[8] = {1, 2, 3, 4, 5, 6, 7, 8};
+    /* 本用例会发送 8 / 12 / 20 字节的块，缓冲区必须覆盖最长的一次 */
+    uint8_t data[32] = {1, 2, 3, 4, 5, 6, 7, 8};
     int n;
 
     printf("\nTransferData sequence\n");

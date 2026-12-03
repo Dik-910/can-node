@@ -167,6 +167,7 @@ DBC 是唯一权威来源，已通过 `cantools` 加载与编解码往返验证�
 
 ```bash
 make test       # 编译并运行全部 PC 侧测试，不依赖硬件
+make sanitize   # 以 ASan + UBSan 重新构建并运行测试
 make dbc        # 由 docs/can_matrix.dbc 重新生成编解码代码
 make vcan       # 在 vcan0 上跑端到端演示（需要先建好 CAN 接口）
 
