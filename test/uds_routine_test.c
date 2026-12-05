@@ -376,7 +376,7 @@ static void test_parameter_validation(void)
     uds_server_t srv;
     uds_config_t cfg;
     uint8_t resp[64];
-    uint8_t opt[8];
+    uint8_t opt[8] = {0};      /* 下面两个用例只验子功能与例程号，参数内容无关 */
     int n;
 
     printf("\nParameter validation\n");

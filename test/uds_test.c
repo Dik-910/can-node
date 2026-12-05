@@ -113,8 +113,7 @@ static int do_unlock(uds_server_t *srv, uint8_t sub)
                     ((uint32_t)resp[4] << 8) | (uint32_t)resp[5];
     uint32_t key = calc_key(seed);
 
-    req[0] = UDS_SID_SECURITY_ACCESS;
-    req[1] = (uint8_t)(sub + 1);
+    /* 解锁请求单独组装：本缓冲区里还留着上一条种子请求，不能就地改写 */
     uint8_t req2[6] = {UDS_SID_SECURITY_ACCESS, (uint8_t)(sub + 1),
                        (uint8_t)(key >> 24), (uint8_t)(key >> 16),
                        (uint8_t)(key >> 8), (uint8_t)key};

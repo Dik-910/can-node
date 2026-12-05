@@ -39,7 +39,7 @@ static void test_create_and_restore(void)
 {
     nvm_file_ctx_t f;
     nvm_store_t st;
-    uint8_t data[48], out[48];
+    uint8_t data[48];
     uint16_t len = 0;
 
     printf("文件参数区的创建与重开\n");
@@ -66,7 +66,6 @@ static void test_create_and_restore(void)
 
     nvm_file_close(&f);
     unlink(TEST_FILE);
-    (void)out;
 }
 
 static void test_short_file_grows(void)

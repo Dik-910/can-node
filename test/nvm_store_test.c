@@ -56,7 +56,7 @@ static void test_blank_and_roundtrip(void)
 {
     mem_nvm_t mem;
     nvm_store_t st;
-    uint8_t data[64], out[64];
+    uint8_t data[64];
     const uint8_t *got;
     uint16_t len = 0;
 
@@ -84,8 +84,6 @@ static void test_blank_and_roundtrip(void)
     check(st.valid == 1, "重启后应有数据", st.valid, 1);
     check(len == sizeof(data), "重启后长度一致", len, sizeof(data));
     check(got != 0 && memcmp(got, data, len) == 0, "重启后内容一致", 0, 0);
-
-    (void)out;
 }
 
 /* ---- 交替写 ---- */
@@ -150,8 +148,6 @@ static void test_power_loss_after_erase(void)
     fill(newd, sizeof(newd), 0x99);
     check(nvm_store_save(&st, newd, sizeof(newd)) != 0, "半途掉电应报失败", 1, 0);
 
-    mem.budget = -1;
-
     /* 掉电重启 */
     memset(&st, 0, sizeof(st));
     nvm_store_mount(&st, mem_nvm_dev(&mem));
@@ -182,7 +178,6 @@ static void test_power_loss_mid_header(void)
     mem.budget = (int)(AREA_SIZE / 2) + 8;
     fill(newd, sizeof(newd), 0x33);
     nvm_store_save(&st, newd, sizeof(newd));
-    mem.budget = -1;
 
     memset(&st, 0, sizeof(st));
     nvm_store_mount(&st, mem_nvm_dev(&mem));

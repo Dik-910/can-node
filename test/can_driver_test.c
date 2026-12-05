@@ -40,7 +40,9 @@ static void make_frame(can_frame_t *f, uint32_t id, uint8_t dlc)
     memset(f, 0, sizeof(*f));
     f->id = id;
     f->dlc = dlc;
-    for (uint8_t i = 0; i < dlc; i++)
+
+    /* dlc 会被故意设成非法值（越界用例），填充必须按缓冲区容量截断 */
+    for (uint8_t i = 0; i < dlc && i < sizeof(f->data); i++)
         f->data[i] = (uint8_t)(0xA0 + i);
 }
 
