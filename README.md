@@ -1,5 +1,7 @@
 # can-node
 
+> 本仓库是[工商业储能电池簇监控系统](https://github.com/Dik-910/battery-monitoring-system)的节点层，提供 ISO-TP / UDS / Bootloader 的参考实现。
+
 [![ci](https://github.com/Dik-910/can-node/actions/workflows/ci.yml/badge.svg)](https://github.com/Dik-910/can-node/actions/workflows/ci.yml)
 
 车载 CAN 节点固件，基于 STM32 实现 CAN 通信、UDS 诊断与双区 Bootloader 在线升级。
