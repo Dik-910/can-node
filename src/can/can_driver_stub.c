@@ -92,6 +92,22 @@ static int stub_recv(void *ctx, can_frame_t *frame)
     return rx_pop(stub, frame);
 }
 
+static int stub_wait(void *ctx, int timeout_ms)
+{
+    can_stub_t *stub = (can_stub_t *)ctx;
+
+    (void)timeout_ms;
+
+    if (stub == 0 || stub->initialized == 0)
+        return CAN_ERR_STATE;
+
+    if (stub->rx_count > 0)
+        return CAN_OK;
+
+    /* 内存队列没有可等待的句柄，等待期内不会有新帧进来，直接返回超时 */
+    return CAN_ERR_NOMSG;
+}
+
 static int stub_get_status(void *ctx, can_bus_status_t *status)
 {
     const can_stub_t *stub = (const can_stub_t *)ctx;
@@ -114,11 +130,12 @@ static void stub_deinit(void *ctx)
 }
 
 static const can_driver_ops_t stub_ops = {
-    stub_init,
-    stub_send,
-    stub_recv,
-    stub_get_status,
-    stub_deinit,
+    .init = stub_init,
+    .send = stub_send,
+    .recv = stub_recv,
+    .wait = stub_wait,
+    .get_status = stub_get_status,
+    .deinit = stub_deinit,
 };
 
 const can_driver_ops_t *can_stub_ops(void)

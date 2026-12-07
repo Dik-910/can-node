@@ -510,7 +510,8 @@ int main(int argc, char **argv)
             last_persist = now_ms();
         }
 
-        usleep(1000); /* 1ms 节拍 */
+        /* 1 ms 节拍：有帧时立即醒，没帧时让出 CPU */
+        can_driver_wait(&can, 1);
     }
 
     if (g_persist_ready)

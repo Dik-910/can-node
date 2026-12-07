@@ -563,7 +563,12 @@ int main(int argc, char **argv)
         if ((tick % 1000) == 0 && g_persist_ready)
             persist_flush(&g_persist, now_ms32());
 
-        usleep(1000);
+        /*
+         * 本轮已无帧可处理：等到下一帧到达或 1 ms 超时。
+         * 固定睡满 1 ms 会让落在睡眠窗口内的请求等满整轮才被处理，
+         * 端到端延迟因此被钉在轮询周期上——换成等待可读后由内核唤醒。
+         */
+        can_driver_wait(&can, 1);
     }
 
     /* 正常退出前保存：否则这一段跑出来的故障历史就白记了 */

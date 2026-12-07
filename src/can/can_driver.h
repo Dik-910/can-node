@@ -55,6 +55,17 @@ typedef struct
     int (*init)(void *ctx, uint32_t bitrate);
     int (*send)(void *ctx, const can_frame_t *frame);
     int (*recv)(void *ctx, can_frame_t *frame);
+    /*
+     * 等待接收可读，最多 timeout_ms 毫秒。
+     *
+     * 返回 CAN_OK 表示等待期内有帧到达，但 recv 仍可能返回 CAN_ERR_NOMSG
+     * （帧被过滤或已被别的路径取走），调用方按正常轮询处理即可。
+     * 返回 CAN_ERR_NOMSG 表示超时。
+     *
+     * 为空表示该平台没有可等待的句柄（如内存队列的桩驱动），
+     * 包装层直接返回 CAN_ERR_NOMSG，调用方需自行控制节奏。
+     */
+    int (*wait)(void *ctx, int timeout_ms);
     int (*get_status)(void *ctx, can_bus_status_t *status);
     void (*deinit)(void *ctx);
 } can_driver_ops_t;
@@ -74,6 +85,7 @@ typedef struct
 int can_driver_init(can_driver_t *drv, const can_driver_ops_t *ops, void *ctx, uint32_t bitrate);
 int can_driver_send(can_driver_t *drv, const can_frame_t *frame);
 int can_driver_recv(can_driver_t *drv, can_frame_t *frame);
+int can_driver_wait(can_driver_t *drv, int timeout_ms);
 int can_driver_get_status(can_driver_t *drv, can_bus_status_t *status);
 void can_driver_deinit(can_driver_t *drv);
 

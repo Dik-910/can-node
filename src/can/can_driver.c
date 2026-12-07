@@ -69,6 +69,18 @@ int can_driver_recv(can_driver_t *drv, can_frame_t *frame)
     return drv->ops->recv(drv->ctx, frame);
 }
 
+int can_driver_wait(can_driver_t *drv, int timeout_ms)
+{
+    if (drv == 0 || drv->ops == 0)
+        return CAN_ERR_STATE;
+    if (timeout_ms < 0)
+        return CAN_ERR_PARAM;
+    if (drv->ops->wait == 0)
+        return CAN_ERR_NOMSG;
+
+    return drv->ops->wait(drv->ctx, timeout_ms);
+}
+
 int can_driver_get_status(can_driver_t *drv, can_bus_status_t *status)
 {
     if (drv == 0 || drv->ops == 0)

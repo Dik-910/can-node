@@ -13,6 +13,7 @@
 #include <net/if.h>
 #include <sys/ioctl.h>
 #include <sys/socket.h>
+#include <poll.h>
 #include <linux/can.h>
 #include <linux/can/raw.h>
 
@@ -69,6 +70,38 @@ static int sk_recv(void *ctx, can_frame_t *frame)
     frame->dlc = cf.can_dlc;
     memset(frame->data, 0, sizeof(frame->data));
     memcpy(frame->data, cf.data, cf.can_dlc);
+
+    return CAN_OK;
+}
+
+/*
+ * 等待可读。
+ *
+ * 主循环靠它把「固定睡眠」换成「有帧立即醒」：原来每轮 usleep(1000)，
+ * 请求落在睡眠窗口内要等满整轮才被处理，端到端延迟被钉在 1 ms 量级。
+ * poll 在没有数据时交出 CPU，有数据时由内核唤醒，两者都不占空转。
+ *
+ * 注意不能改成阻塞读：recv 的语义是非阻塞的，同一个 fd 上有两套语义
+ * 会让后续调用方分不清该不该处理 EAGAIN。
+ */
+static int sk_wait(void *ctx, int timeout_ms)
+{
+    can_socketcan_t *sk = (can_socketcan_t *)ctx;
+    struct pollfd pfd;
+    int ret;
+
+    if (sk == 0 || sk->initialized == 0)
+        return CAN_ERR_STATE;
+
+    pfd.fd = sk->fd;
+    pfd.events = POLLIN;
+    pfd.revents = 0;
+
+    ret = poll(&pfd, 1, timeout_ms);
+    if (ret < 0)
+        return CAN_ERR_STATE;
+    if (ret == 0)
+        return CAN_ERR_NOMSG;
 
     return CAN_OK;
 }
@@ -162,12 +195,14 @@ static void sk_deinit(void *ctx)
     sk->initialized = 0;
 }
 
+/* 用指名初始化：ops 表加字段时，位置初始化会把后面的函数静默错位 */
 static const can_driver_ops_t g_socketcan_ops = {
-    sk_init,
-    sk_send,
-    sk_recv,
-    sk_get_status,
-    sk_deinit,
+    .init = sk_init,
+    .send = sk_send,
+    .recv = sk_recv,
+    .wait = sk_wait,
+    .get_status = sk_get_status,
+    .deinit = sk_deinit,
 };
 
 const can_driver_ops_t *can_socketcan_ops(void)
