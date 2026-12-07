@@ -1,6 +1,6 @@
 # can-node
 
-> 本仓库是[工商业储能电池簇监控系统](https://github.com/Dik-910/battery-monitoring-system)的节点层，提供 ISO-TP / UDS / Bootloader 的参考实现。
+> 本仓库是[工商业储能电池簇监控系统](https://github.com/Dik-910/energy-storage-bms)的节点层，提供 ISO-TP / UDS / Bootloader 的参考实现。
 
 [![ci](https://github.com/Dik-910/can-node/actions/workflows/ci.yml/badge.svg)](https://github.com/Dik-910/can-node/actions/workflows/ci.yml)
 
