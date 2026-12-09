@@ -18,7 +18,7 @@ TESTS    := test/can_matrix_test test/can_driver_test test/isotp_test \
             test/uds_dtc_test test/dtc_test test/boot_test test/node_health_test \
             test/nvm_store_test test/persist_test test/nvm_file_test
 
-.PHONY: all test dbc clean vcan flash-interop dtc-interop persist-interop sanitize lint
+.PHONY: coverage all test dbc clean vcan flash-interop dtc-interop persist-interop sanitize lint
 
 all: test
 
@@ -158,3 +158,10 @@ persist-interop: ecu-server
 bus-load: examples/bus_load_test.c
 	$(CC) $(CFLAGS) $(INC) $^ -o $@
 	./$@
+
+# 覆盖率：重建带 --coverage，跑完用例按源码行求并集（见 tools/coverage.py）
+coverage:
+	@$(MAKE) clean >/dev/null
+	@/usr/bin/python3 -c "import glob, os; [os.remove(p) for p in glob.glob('test/*.gcda') + glob.glob('test/*.gcno')]"
+	@$(MAKE) test CFLAGS="$(CFLAGS) --coverage" >/dev/null
+	@/usr/bin/python3 tools/coverage.py

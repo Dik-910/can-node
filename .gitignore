@@ -42,3 +42,7 @@ Thumbs.db
 *.nvm
 .nvm_file_test.bin
 /.dbg/
+
+*.gcda
+*.gcno
+*.gcov
